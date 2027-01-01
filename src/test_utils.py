@@ -90,3 +90,34 @@ if __name__ == "__main__":
     test_parameter_error_maps_to_parameter_error_code()
     test_two_factor_auth_required_maps_to_dedicated_code()
     print("OK")
+
+
+def test_no_such_user_from_get_user_reports_the_queried_id():
+    src_dir = os.path.dirname(os.path.abspath(__file__))
+    if src_dir not in sys.path:
+        sys.path.insert(0, src_dir)
+    snapshot = {m: sys.modules.get(m) for m in _SHARED}
+    try:
+        if not getattr(sys.modules.get("PyPtt"), "__file__", None):
+            for m in _SHARED:
+                sys.modules.pop(m, None)
+        import PyPtt
+
+        if not hasattr(PyPtt, "NoSuchUser"):
+            pytest.skip("real PyPtt not installed")
+        import utils
+
+        PyPtt.i18n.init(PyPtt.Language.MANDARIN)
+        error = PyPtt.NoSuchUser("nobody")
+        # get_user 的參數叫 user_id，mail、give_money 等叫 ptt_id
+        for kwargs in ({"user_id": "nobody"}, {"ptt_id": "nobody"}):
+            result = utils._handle_ptt_exception(error, kwargs)
+            assert result["code"] == "NO_SUCH_USER"
+            assert result["message"] == "找不到使用者: nobody"
+    finally:
+        for m in _SHARED:
+            mod = snapshot[m]
+            if mod is None:
+                sys.modules.pop(m, None)
+            else:
+                sys.modules[m] = mod

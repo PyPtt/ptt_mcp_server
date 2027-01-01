@@ -45,8 +45,10 @@ def _handle_ptt_exception(e: Exception, kwargs: Dict[str, Any]) -> Dict[str, Any
 
     for exc_type, (message_format, code) in EXCEPTION_MAPPING.items():
         if isinstance(e, exc_type):
+            # get_user 的參數名是 user_id，其他 tool 是 ptt_id
+            fields = {"ptt_id": kwargs.get("user_id"), **kwargs}
             message = (
-                message_format.format(**kwargs)
+                message_format.format(**fields)
                 if "{" in message_format
                 else message_format
             )
